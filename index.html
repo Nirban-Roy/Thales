@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Tools</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--line:#dbe2ee;--text:#1b2438;--soft:#5d6980;--accent:#2458d3}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:14px;padding:0 16px;height:56px;flex:none;background:var(--card);border-bottom:1px solid var(--line)}
+header .brand{font-weight:700;font-size:1.15rem;color:var(--text)}
+#burger{width:38px;height:38px;border:0;background:none;padding:8px;cursor:pointer;position:relative;z-index:30}
+#burger span{position:absolute;left:9px;width:20px;height:2px;background:var(--text);transition:.25s}
+#burger span:nth-child(1){top:12px}#burger span:nth-child(2){top:18px}#burger span:nth-child(3){top:24px}
+.open #burger span:nth-child(1){top:18px;transform:rotate(45deg)}
+.open #burger span:nth-child(2){opacity:0}
+.open #burger span:nth-child(3){top:18px;transform:rotate(-45deg)}
+aside{position:fixed;top:56px;bottom:0;left:0;width:230px;background:var(--card);border-right:1px solid var(--line);padding:12px;transform:translateX(-100%);transition:transform .25s;z-index:20;visibility:hidden}
+aside a{display:block;padding:11px 12px;border-radius:9px;color:var(--text)}
+aside a:hover,aside a.on{background:#e8eefc;color:var(--accent)}
+.open aside{transform:none;visibility:visible;box-shadow:10px 0 30px #1b243822}
+#shade{position:fixed;inset:56px 0 0 0;background:#1b243833;display:none;z-index:10}
+.open #shade{display:block}
+main{flex:1;min-height:0;overflow:auto;padding:18px;width:100%;max-width:1200px;margin:0 auto}
+h1{font-size:1.4rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-size:.82rem;color:var(--soft);margin:0 0 3px}
+input,select,textarea{width:100%;background:#fff;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;margin-bottom:10px}
+textarea{resize:vertical}
+.mono,textarea,pre,table{font-family:Consolas,monospace;font-size:.85rem}
+button,.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:7px 14px;font:600 .88rem "Segoe UI",sans-serif;cursor:pointer;display:inline-block}
+button.alt,.btn.alt{background:#fff;color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{color:var(--soft);font-size:.88rem}
+.error{color:#c0322b}
+pre{background:#f4f6fb;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 8px;white-space:pre-wrap;word-break:break-all}
+
+.page{width:100%}
+.page[hidden]{display:none!important}
+main.wide{max-width:none;padding:10px;display:flex}
+#view-wirepython{min-height:0;height:100%}
+#view-home .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;max-width:900px;margin:6vh auto 0}
+#view-home .grid a{flex:0 1 280px;color:var(--text);text-align:center;padding:30px 18px;transition:.15s}
+#view-home .grid a:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 10px 24px #2458d31f}
+#view-home .grid .icon{font-size:2.4rem}#view-home .grid h2{font-size:1.15rem;margin:8px 0 4px}#view-home .grid p{margin:0;color:var(--soft)}
+@media(max-width:600px){
+#view-home .grid{flex-direction:column;margin-top:0;gap:12px}#view-home .grid a{flex:none;width:100%;padding:16px}}
+#view-aes .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){
+#view-aes .two{grid-template-columns:1fr}}
+#view-aes #aes-out{min-height:110px}
+#view-sha .card{max-width:760px}
+#view-wirepython{display:flex;flex-direction:column;gap:8px;padding:10px;max-width:none}
+#view-wirepython .bar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+#view-wirepython .bar input,#view-wirepython .bar select{width:auto;margin:0;flex:1 1 150px}
+#view-wirepython .tab{background:#fff;color:var(--soft);border-color:var(--line)}
+#view-wirepython .tab.on{background:#e8eefc;color:var(--accent);border-color:var(--accent)}
+#view-wirepython .view{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#view-wirepython .view[hidden]{display:none}
+#view-wirepython .pane{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+#view-wirepython #wirepython-list{flex:3;min-height:150px}
+#view-wirepython .lower{flex:2;min-height:130px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#view-wirepython .lower .pane{padding:8px 10px}
+@media(max-width:760px){
+#view-wirepython .lower{grid-template-columns:1fr;flex:3}}
+#view-wirepython table{width:100%;border-collapse:collapse}
+#view-wirepython th,#view-wirepython td{text-align:left;padding:4px 10px;white-space:nowrap}
+#view-wirepython th{position:sticky;top:0;background:#eef1f8;font-family:"Segoe UI",sans-serif}
+#view-wirepython tbody tr{cursor:pointer}
+#view-wirepython tr.TCP{background:#e7f0ff}#view-wirepython tr.UDP{background:#e6f7ee}#view-wirepython tr.ICMP{background:#fdeefb}
+#view-wirepython tbody tr.picked{background:var(--accent);color:#fff}
+#view-wirepython #wirepython-hex{white-space:pre;font-family:Consolas,monospace;font-size:.82rem;margin:0}
+#view-wirepython details summary{cursor:pointer;font-weight:600}
+#view-wirepython details div{padding-left:18px;font-family:Consolas,monospace;font-size:.84rem}
+#view-wirepython dialog li{margin:0 0 10px}
+#view-wirepython dialog{border:1px solid var(--line);border-radius:14px;max-width:560px;width:92%;padding:18px;color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <button id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <a class="brand" href="#">Network Tools</a>
+</header>
+<aside>
+  <a href="#">🏠 Home</a>
+  <a href="#aes">🔐 AES Encryption</a>
+  <a href="#sha">#️⃣ SHA Converter</a>
+  <a href="#wirepython">🦈 WirePython</a>
+</aside>
+<div id="shade"></div>
+<main>
+<section class="page" id="view-home"><div class="grid">
+  <a class="card" href="#aes"><div class="icon">🔐</div><h2>AES Encryption</h2><p>Lock and unlock text with AES-128, 192 or 256.</p></a>
+  <a class="card" href="#sha"><div class="icon">#️⃣</div><h2>SHA Converter</h2><p>Turn any text into its SHA fingerprint.</p></a>
+  <a class="card" href="#wirepython"><div class="icon">🦈</div><h2>WirePython</h2><p>Sniff packets and see the devices on your network.</p></a>
+</div></section>
+<section class="page" id="view-aes" hidden>
+<h1>🔐 AES Encryption</h1>
+<div class="two">
+  <div class="card">
+    <label for="aes-key">Key (hex)</label><input id="aes-key" class="mono">
+    <label for="aes-size">New key</label>
+    <select id="aes-size"><option value="16">AES-128</option><option value="24">AES-192</option><option value="32">AES-256</option></select>
+    <label for="aes-text">Message</label><textarea id="aes-text" rows="4">Meet me at the library at five.</textarea>
+    <label for="aes-iv">IV (filled in when you encrypt)</label><input id="aes-iv" class="mono">
+    <div class="row"><button id="aes-encrypt">Encrypt</button><button id="aes-decrypt">Decrypt</button><span class="status" id="aes-state"></span></div>
+  </div>
+  <div class="card">
+    <label>Result</label><pre id="aes-out">–</pre>
+    <div class="row"><button class="alt" id="aes-copy">Copy</button><button class="alt" id="aes-move">Use as message</button></div>
+    <p class="status">AES written from scratch for learning, running only in your browser.</p>
+  </div>
+</div>
+</section>
+<section class="page" id="view-sha" hidden>
+<h1>#️⃣ SHA Converter</h1>
+<div class="card">
+  <label for="sha-text">Text</label><textarea id="sha-text" rows="4">hello</textarea>
+  <label for="sha-kind">Type</label>
+  <select id="sha-kind"><option>SHA-1</option><option selected>SHA-256</option><option>SHA-384</option><option>SHA-512</option></select>
+  <label>Fingerprint</label><pre id="sha-out"></pre>
+  <div class="row"><button id="sha-copy">Copy</button><span class="status">Runs only in your browser. Nothing is sent.</span></div>
+</div>
+</section>
+<section class="page" id="view-wirepython" hidden>
+<div class="bar row">
+  <strong>🦈 WirePython</strong>
+  <button id="wirepython-start">▶ Start</button>
+  <button class="alt" id="wirepython-stop" disabled>■ Stop</button>
+  <button class="alt" id="wirepython-clear">Clear</button>
+  <button class="alt" id="wirepython-demo" disabled>Sample traffic</button>
+  <button class="alt" id="wirepython-export">Export CSV</button>
+  <button class="alt" id="wirepython-help">Connect my computer</button>
+  <span class="status" id="wirepython-link">Starting…</span>
+</div>
+<div class="bar row">
+  <button class="tab on" data-view="packets">Packets</button>
+  <button class="tab" data-view="devices">Devices</button>
+  <input id="wirepython-filter" placeholder="Filter by IP address or service">
+  <select id="wirepython-protocol"><option value="">All protocols</option><option>TCP</option><option>UDP</option><option>ICMP</option></select>
+  <span class="status" id="wirepython-count">0 packets</span>
+</div>
+
+<section class="view" id="wirepython-packets">
+  <div class="pane" id="wirepython-list"><table>
+    <thead><tr><th>No.</th><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Length</th><th>Info</th></tr></thead>
+    <tbody id="wirepython-rows"></tbody>
+  </table></div>
+  <div class="lower">
+    <div class="pane" id="wirepython-details"><span class="status">Press Start, then click a packet.</span></div>
+    <div class="pane"><label>Header bytes</label><pre id="wirepython-hex" style="background:none;border:0;padding:0"></pre></div>
+  </div>
+</section>
+
+<section class="view" id="wirepython-devices" hidden>
+  <div class="pane" style="flex:1"><table>
+    <thead><tr><th>IP address</th><th>Hardware address</th><th>Name</th><th>Note</th></tr></thead>
+    <tbody id="wirepython-found"></tbody>
+  </table></div>
+</section>
+
+<dialog id="wirepython-box">
+  <h1>Connect my computer</h1>
+  <ol>
+    <li><button id="wirepython-get">⬇ Download the helper</button></li>
+    <li>Double-click the downloaded file. If Windows asks for permission, click <b>Yes</b>.</li>
+    <li>Come back here. Devices and packets appear by themselves.</li>
+  </ol>
+  <p class="status">Needs a computer with <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a>; nothing else to install. On Linux run: <code>sudo python3 wirepython-helper.py</code></p>
+  <p class="status">Only headers are sent, never content, encrypted for this tab. Use it only on networks you are allowed to monitor.</p>
+  <div class="row"><button class="alt" id="wirepython-close">Close</button></div>
+</dialog>
+</section>
+</main>
+<script type="text/plain" id="helper-source">
+"""WirePython helper: sends information from THIS computer to your open WirePython page.
+
+Easiest way: on the WirePython page press "Connect my computer", download the file and
+double-click it. It needs Python 3 and nothing else.
+
+It first lists the devices on your local network, then sends packet headers (addresses, ports,
+protocol, size) until you close its window. Content is never sent. Every message is encrypted
+with AES using the key of your page and goes through the NirbanMQTT broker.
+
+From a terminal: python sniffer_helper.py --channel CHANNEL --key KEY   (add --demo for examples)
+
+Use it only on a computer and network that you own or are allowed to monitor.
+"""
+import argparse
+import base64
+import ctypes
+import json
+import os
+import re
+import select
+import socket
+import ssl
+import struct
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import types
+aes = types.ModuleType("aes")
+exec('import os\nimport sys\nfrom typing import List, Tuple\n\n# AES Constants\nSBOX = [\n    0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,\n    0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,\n    0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,\n    0x04, 0xc7, 0x23, 0xc3, 0x18, 0x96, 0x05, 0x9a, 0x07, 0x12, 0x80, 0xe2, 0xeb, 0x27, 0xb2, 0x75,\n    0x09, 0x83, 0x2c, 0x1a, 0x1b, 0x6e, 0x5a, 0xa0, 0x52, 0x3b, 0xd6, 0xb3, 0x29, 0xe3, 0x2f, 0x84,\n    0x53, 0xd1, 0x00, 0xed, 0x20, 0xfc, 0xb1, 0x5b, 0x6a, 0xcb, 0xbe, 0x39, 0x4a, 0x4c, 0x58, 0xcf,\n    0xd0, 0xef, 0xaa, 0xfb, 0x43, 0x4d, 0x33, 0x85, 0x45, 0xf9, 0x02, 0x7f, 0x50, 0x3c, 0x9f, 0xa8,\n    0x51, 0xa3, 0x40, 0x8f, 0x92, 0x9d, 0x38, 0xf5, 0xbc, 0xb6, 0xda, 0x21, 0x10, 0xff, 0xf3, 0xd2,\n    0xcd, 0x0c, 0x13, 0xec, 0x5f, 0x97, 0x44, 0x17, 0xc4, 0xa7, 0x7e, 0x3d, 0x64, 0x5d, 0x19, 0x73,\n    0x60, 0x81, 0x4f, 0xdc, 0x22, 0x2a, 0x90, 0x88, 0x46, 0xee, 0xb8, 0x14, 0xde, 0x5e, 0x0b, 0xdb,\n    0xe0, 0x32, 0x3a, 0x0a, 0x49, 0x06, 0x24, 0x5c, 0xc2, 0xd3, 0xac, 0x62, 0x91, 0x95, 0xe4, 0x79,\n    0xe7, 0xc8, 0x37, 0x6d, 0x8d, 0xd5, 0x4e, 0xa9, 0x6c, 0x56, 0xf4, 0xea, 0x65, 0x7a, 0xae, 0x08,\n    0xba, 0x78, 0x25, 0x2e, 0x1c, 0xa6, 0xb4, 0xc6, 0xe8, 0xdd, 0x74, 0x1f, 0x4b, 0xbd, 0x8b, 0x8a,\n    0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,\n    0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,\n    0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16\n]\n\nINV_SBOX = [\n    0x52, 0x09, 0x6a, 0xd5, 0x30, 0x36, 0xa5, 0x38, 0xbf, 0x40, 0xa3, 0x9e, 0x81, 0xf3, 0xd7, 0xfb,\n    0x7c, 0xe3, 0x39, 0x82, 0x9b, 0x2f, 0xff, 0x87, 0x34, 0x8e, 0x43, 0x44, 0xc4, 0xde, 0xe9, 0xcb,\n    0x54, 0x7b, 0x94, 0x32, 0xa6, 0xc2, 0x23, 0x3d, 0xee, 0x4c, 0x95, 0x0b, 0x42, 0xfa, 0xc3, 0x4e,\n    0x08, 0x2e, 0xa1, 0x66, 0x28, 0xd9, 0x24, 0xb2, 0x76, 0x5b, 0xa2, 0x49, 0x6d, 0x8b, 0xd1, 0x25,\n    0x72, 0xf8, 0xf6, 0x64, 0x86, 0x68, 0x98, 0x16, 0xd4, 0xa4, 0x5c, 0xcc, 0x5d, 0x65, 0xb6, 0x92,\n    0x6c, 0x70, 0x48, 0x50, 0xfd, 0xed, 0xb9, 0xda, 0x5e, 0x15, 0x46, 0x57, 0xa7, 0x8d, 0x9d, 0x84,\n    0x90, 0xd8, 0xab, 0x00, 0x8c, 0xbc, 0xd3, 0x0a, 0xf7, 0xe4, 0x58, 0x05, 0xb8, 0xb3, 0x45, 0x06,\n    0xd0, 0x2c, 0x1e, 0x8f, 0xca, 0x3f, 0x0f, 0x02, 0xc1, 0xaf, 0xbd, 0x03, 0x01, 0x13, 0x8a, 0x6b,\n    0x3a, 0x91, 0x11, 0x41, 0x4f, 0x67, 0xdc, 0xea, 0x97, 0xf2, 0xcf, 0xce, 0xf0, 0xb4, 0xe6, 0x73,\n    0x96, 0xac, 0x74, 0x22, 0xe7, 0xad, 0x35, 0x85, 0xe2, 0xf9, 0x37, 0xe8, 0x1c, 0x75, 0xdf, 0x6e,\n    0x47, 0xf1, 0x1a, 0x71, 0x1d, 0x29, 0xc5, 0x89, 0x6f, 0xb7, 0x62, 0x0e, 0xaa, 0x18, 0xbe, 0x1b,\n    0xfc, 0x56, 0x3e, 0x4b, 0xc6, 0xd2, 0x79, 0x20, 0x9a, 0xdb, 0xc0, 0xfe, 0x78, 0xcd, 0x5a, 0xf4,\n    0x1f, 0xdd, 0xa8, 0x33, 0x88, 0x07, 0xc7, 0x31, 0xb1, 0x12, 0x10, 0x59, 0x27, 0x80, 0xec, 0x5f,\n    0x60, 0x51, 0x7f, 0xa9, 0x19, 0xb5, 0x4a, 0x0d, 0x2d, 0xe5, 0x7a, 0x9f, 0x93, 0xc9, 0x9c, 0xef,\n    0xa0, 0xe0, 0x3b, 0x4d, 0xae, 0x2a, 0xf5, 0xb0, 0xc8, 0xeb, 0xbb, 0x3c, 0x83, 0x53, 0x99, 0x61,\n    0x17, 0x2b, 0x04, 0x7e, 0xba, 0x77, 0xd6, 0x26, 0xe1, 0x69, 0x14, 0x63, 0x55, 0x21, 0x0c, 0x7d\n]\n\nRCON = [\n    0x01, 0x02, 0x04, 0x08, 0x10,\n    0x20, 0x40, 0x80, 0x1B, 0x36,\n    0x6C, 0xD8, 0xAB, 0x4D, 0x9A\n]\n\n# Helper functions\ndef bytes_to_matrix(text: bytes) -> List[List[int]]:\n    """Converts a 16-byte array into a 4x4 matrix (state[row][column], filled column by column)."""\n    return [[text[row + 4 * col] for col in range(4)] for row in range(4)]\n\ndef matrix_to_bytes(matrix: List[List[int]]) -> bytes:\n    """Converts a 4x4 matrix back into a 16-byte array, column by column."""\n    return bytes(matrix[row][col] for col in range(4) for row in range(4))\n\ndef xor_bytes(a: bytes, b: bytes) -> bytes:\n    """Returns a new byte array with the elements xor\'ed."""\n    return bytes(x ^ y for x, y in zip(a, b))\n\ndef pad(data: bytes) -> bytes:\n    """Pads the data to be a multiple of 16 bytes using PKCS#7 padding."""\n    padding_len = 16 - (len(data) % 16)\n    return data + bytes([padding_len] * padding_len)\n\ndef unpad(data: bytes) -> bytes:\n    """Removes PKCS#7 padding."""\n    padding_len = data[-1] if data else 0\n    if not 1 <= padding_len <= 16 or data[-padding_len:] != bytes([padding_len] * padding_len):\n        raise ValueError("Wrong key, IV or ciphertext (bad padding)")\n    return data[:-padding_len]\n\ndef rot_word(word: List[int]) -> List[int]:\n    """Rotates a word (4-byte array) left by one byte."""\n    return word[1:] + word[:1]\n\ndef sub_word(word: List[int]) -> List[int]:\n    """Applies the S-box to each byte in a word."""\n    return [SBOX[b] for b in word]\n\ndef bytes_to_hex(b: bytes) -> str:\n    """Converts bytes to hex string."""\n    return \'\'.join(f\'{x:02x}\' for x in b)\n\n# AES Core Functions\ndef add_round_key(state: List[List[int]], round_key: List[List[int]]) -> List[List[int]]:\n    """XORs the state with the round key."""\n    for i in range(4):\n        for j in range(4):\n            state[i][j] ^= round_key[j][i]\n    return state\n\ndef sub_bytes(state: List[List[int]]) -> List[List[int]]:\n    """Substitutes each byte in the state using the S-box."""\n    for i in range(4):\n        for j in range(4):\n            state[i][j] = SBOX[state[i][j]]\n    return state\n\ndef inv_sub_bytes(state: List[List[int]]) -> List[List[int]]:\n    """Inverse substitutes each byte in the state using the inverse S-box."""\n    for i in range(4):\n        for j in range(4):\n            state[i][j] = INV_SBOX[state[i][j]]\n    return state\n\ndef shift_rows(state: List[List[int]]) -> List[List[int]]:\n    """Shifts the rows of the state matrix."""\n    state[1] = state[1][1:] + state[1][:1]\n    state[2] = state[2][2:] + state[2][:2]\n    state[3] = state[3][3:] + state[3][:3]\n    return state\n\ndef inv_shift_rows(state: List[List[int]]) -> List[List[int]]:\n    """Inverse shifts the rows of the state matrix."""\n    state[1] = state[1][-1:] + state[1][:-1]\n    state[2] = state[2][-2:] + state[2][:-2]\n    state[3] = state[3][-3:] + state[3][:-3]\n    return state\n\ndef mix_columns(state: List[List[int]]) -> List[List[int]]:\n    """Mixes the columns of the state matrix."""\n    for i in range(4):\n        s0 = state[0][i]\n        s1 = state[1][i]\n        s2 = state[2][i]\n        s3 = state[3][i]\n        \n        state[0][i] = (mul_by_02(s0) ^ mul_by_03(s1) ^ s2 ^ s3)\n        state[1][i] = (s0 ^ mul_by_02(s1) ^ mul_by_03(s2) ^ s3)\n        state[2][i] = (s0 ^ s1 ^ mul_by_02(s2) ^ mul_by_03(s3))\n        state[3][i] = (mul_by_03(s0) ^ s1 ^ s2 ^ mul_by_02(s3))\n    return state\n\ndef inv_mix_columns(state: List[List[int]]) -> List[List[int]]:\n    """Inverse mixes the columns of the state matrix."""\n    for i in range(4):\n        s0 = state[0][i]\n        s1 = state[1][i]\n        s2 = state[2][i]\n        s3 = state[3][i]\n        \n        state[0][i] = (mul_by_0e(s0) ^ mul_by_0b(s1) ^ mul_by_0d(s2) ^ mul_by_09(s3))\n        state[1][i] = (mul_by_09(s0) ^ mul_by_0e(s1) ^ mul_by_0b(s2) ^ mul_by_0d(s3))\n        state[2][i] = (mul_by_0d(s0) ^ mul_by_09(s1) ^ mul_by_0e(s2) ^ mul_by_0b(s3))\n        state[3][i] = (mul_by_0b(s0) ^ mul_by_0d(s1) ^ mul_by_09(s2) ^ mul_by_0e(s3))\n    return state\n\n# Galois Field multiplication functions\ndef mul_by_02(num: int) -> int:\n    """Multiplies by 2 in GF(2^8)."""\n    if num < 0x80:\n        res = (num << 1)\n    else:\n        res = (num << 1) ^ 0x1b\n    return res % 0x100\n\ndef mul_by_03(num: int) -> int:\n    """Multiplies by 3 in GF(2^8)."""\n    return mul_by_02(num) ^ num\n\ndef mul_by_09(num: int) -> int:\n    """Multiplies by 9 in GF(2^8)."""\n    return mul_by_02(mul_by_02(mul_by_02(num))) ^ num\n\ndef mul_by_0b(num: int) -> int:\n    """Multiplies by 11 in GF(2^8)."""\n    return mul_by_02(mul_by_02(mul_by_02(num))) ^ mul_by_02(num) ^ num\n\ndef mul_by_0d(num: int) -> int:\n    """Multiplies by 13 in GF(2^8)."""\n    return mul_by_02(mul_by_02(mul_by_02(num))) ^ mul_by_02(mul_by_02(num)) ^ num\n\ndef mul_by_0e(num: int) -> int:\n    """Multiplies by 14 in GF(2^8)."""\n    return mul_by_02(mul_by_02(mul_by_02(num))) ^ mul_by_02(mul_by_02(num)) ^ mul_by_02(num)\n\n# Key Expansion\ndef key_expansion(key: bytes, key_size: int) -> List[List[List[int]]]:\n    """Expands the key into round keys."""\n    nk = key_size // 4  # Number of 32-bit words in the key\n    nr = nk + 6         # Number of rounds\n    \n    # Convert key to 4-byte words\n    key_words = [list(key[i:i+4]) for i in range(0, len(key), 4)]\n    \n    # Generate the expanded key\n    for i in range(nk, 4 * (nr + 1)):\n        temp = key_words[i-1]\n        if i % nk == 0:\n            temp = xor_bytes(sub_word(rot_word(temp)), [RCON[i // nk - 1], 0, 0, 0])\n        elif nk > 6 and i % nk == 4:\n            temp = sub_word(temp)\n        key_words.append(xor_bytes(key_words[i - nk], temp))\n    \n    # Group the key words into round keys\n    round_keys = [key_words[i*4:(i+1)*4] for i in range(len(key_words) // 4)]\n    return round_keys\n\n# AES Encryption and Decryption\ndef aes_encrypt_block(plaintext: bytes, round_keys: List[List[List[int]]]) -> bytes:\n    """Encrypts a single 16-byte block."""\n    state = bytes_to_matrix(plaintext)\n    nr = len(round_keys) - 1\n    \n    state = add_round_key(state, round_keys[0])\n    \n    for i in range(1, nr):\n        state = sub_bytes(state)\n        state = shift_rows(state)\n        state = mix_columns(state)\n        state = add_round_key(state, round_keys[i])\n    \n    state = sub_bytes(state)\n    state = shift_rows(state)\n    state = add_round_key(state, round_keys[nr])\n    \n    return matrix_to_bytes(state)\n\ndef aes_decrypt_block(ciphertext: bytes, round_keys: List[List[List[int]]]) -> bytes:\n    """Decrypts a single 16-byte block."""\n    state = bytes_to_matrix(ciphertext)\n    nr = len(round_keys) - 1\n    \n    state = add_round_key(state, round_keys[nr])\n    state = inv_shift_rows(state)\n    state = inv_sub_bytes(state)\n    \n    for i in range(nr - 1, 0, -1):\n        state = add_round_key(state, round_keys[i])\n        state = inv_mix_columns(state)\n        state = inv_shift_rows(state)\n        state = inv_sub_bytes(state)\n    \n    state = add_round_key(state, round_keys[0])\n    return matrix_to_bytes(state)\n\n# CBC Mode\ndef aes_cbc_encrypt(plaintext: bytes, key: bytes, iv: bytes, key_size: int) -> bytes:\n    """Encrypts plaintext using AES in CBC mode."""\n    round_keys = key_expansion(key, key_size)\n    padded = pad(plaintext)\n    ciphertext = b\'\'\n    prev_block = iv\n    \n    for i in range(0, len(padded), 16):\n        block = padded[i:i+16]\n        xored = xor_bytes(block, prev_block)\n        encrypted = aes_encrypt_block(xored, round_keys)\n        ciphertext += encrypted\n        prev_block = encrypted\n    \n    return ciphertext\n\ndef aes_cbc_decrypt(ciphertext: bytes, key: bytes, iv: bytes, key_size: int) -> bytes:\n    """Decrypts ciphertext using AES in CBC mode."""\n    round_keys = key_expansion(key, key_size)\n    plaintext = b\'\'\n    prev_block = iv\n    \n    for i in range(0, len(ciphertext), 16):\n        block = ciphertext[i:i+16]\n        decrypted = aes_decrypt_block(block, round_keys)\n        plaintext += xor_bytes(decrypted, prev_block)\n        prev_block = block\n    \n    return unpad(plaintext)\n\n# Main Program\ndef main():\n    print("Choose AES Key Size:")\n    print("1. AES-128 (16 bytes)")\n    print("2. AES-192 (24 bytes)")\n    print("3. AES-256 (32 bytes)")\n    \n    choice = input("Enter choice (1/2/3): ")\n    \n    if choice == \'1\':\n        key_size = 16\n    elif choice == \'2\':\n        key_size = 24\n    elif choice == \'3\':\n        key_size = 32\n    else:\n        print("Invalid choice!")\n        sys.exit(1)\n    \n    # Generate random key and IV\n    key = os.urandom(key_size)\n    iv = os.urandom(16)\n    \n    print(f"[INFO] Generated Key (hex): {bytes_to_hex(key)}")\n    print(f"[INFO] Generated IV  (hex): {bytes_to_hex(iv)}")\n    \n    message = input("Enter message to encrypt: ").encode(\'utf-8\')\n    \n    # Encrypt\n    ciphertext = aes_cbc_encrypt(message, key, iv, key_size)\n    print(f"\\n[ENCRYPTED] Ciphertext (hex): {bytes_to_hex(ciphertext)}")\n    \n    #Decrypt (for verification)\n    decrypted = aes_cbc_decrypt(ciphertext, key, iv, key_size)\n    print(f"[DECRYPTED] Plaintext: {decrypted.decode(\'utf-8\')}")\n\nif __name__ == "__main__":\n    main()', aes.__dict__)
+
+PROTOCOLS = {1: "ICMP", 6: "TCP", 17: "UDP"}
+SERVICES = {22: "SSH", 25: "SMTP", 53: "DNS", 80: "HTTP", 123: "NTP", 443: "HTTPS", 1883: "MQTT", 3389: "Remote Desktop"}
+TCP_FLAGS = ("FIN", "SYN", "RST", "PSH", "ACK", "URG")
+
+
+def decode(packet: bytes) -> dict:
+    """Return the header fields of a packet. A 14-byte Ethernet header is skipped if present."""
+    if len(packet) >= 34 and packet[12:14] == b"\x08\x00" and packet[14] >> 4 == 4:
+        packet = packet[14:]
+    if len(packet) < 20 or packet[0] >> 4 != 4:
+        raise ValueError("This is not an IPv4 packet")
+    header_length = (packet[0] & 0x0F) * 4
+    if header_length < 20 or len(packet) < header_length:
+        raise ValueError("The IP header is incomplete")
+    _, _, total_length, _, _, ttl, protocol, _, source, destination = struct.unpack("!BBHHHBBH4s4s", packet[:20])
+
+    info = {
+        "protocol": PROTOCOLS.get(protocol, f"Protocol {protocol}"),
+        "source": socket.inet_ntoa(source),
+        "destination": socket.inet_ntoa(destination),
+        "length": total_length,
+        "ttl": ttl,
+    }
+    body = packet[header_length:]
+    if protocol in (6, 17) and len(body) >= 4:
+        info["source_port"], info["destination_port"] = struct.unpack("!HH", body[:4])
+        service = SERVICES.get(info["destination_port"]) or SERVICES.get(info["source_port"])
+        if service:
+            info["service"] = service
+    if protocol == 6 and len(body) >= 14:
+        info["flags"] = " ".join(name for bit, name in enumerate(TCP_FLAGS) if body[13] & (1 << bit))
+    if protocol == 1 and len(body) >= 2:
+        info["icmp_type"] = {0: "Echo reply", 3: "Unreachable", 8: "Echo request", 11: "Time exceeded"}.get(body[0], body[0])
+    return info
+
+
+def build_sample(protocol: str, source: str, destination: str, source_port: int = 0, destination_port: int = 0,
+                 payload: bytes = b"", flags: int = 0x18) -> bytes:
+    """Make an example packet. Used only for demonstrations; checksums are left at zero."""
+    if protocol == "TCP":
+        number, body = 6, struct.pack("!HHLLBBHHH", source_port, destination_port, 1, 1, 0x50, flags, 64240, 0, 0)
+    elif protocol == "UDP":
+        number, body = 17, struct.pack("!HHHH", source_port, destination_port, 8 + len(payload), 0)
+    else:
+        number, body = 1, struct.pack("!BBHHH", 8, 0, 0, 1, 1)
+    body += payload
+    header = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(body), 1, 0, 64, number, 0,
+                         socket.inet_aton(source), socket.inet_aton(destination))
+    return header + body
+
+
+# Example addresses from the ranges reserved for documentation.
+SAMPLES = [
+    ("Opening a secure website", build_sample("TCP", "192.168.1.20", "198.51.100.10", 51544, 443, flags=0x02)),
+    ("Asking for an address (DNS)", build_sample("UDP", "192.168.1.20", "192.0.2.53", 55011, 53, b"example")),
+    ("Ping", build_sample("ICMP", "192.168.1.20", "203.0.113.7", payload=b"abcdefgh")),
+    ("Plain web request", build_sample("TCP", "192.168.1.20", "198.51.100.25", 51602, 80, b"GET / HTTP/1.1")),
+    ("MQTT message", build_sample("TCP", "192.168.1.31", "203.0.113.40", 49870, 1883, b"hello")),
+]
+
+
+def describe(packet: bytes) -> dict:
+    """decode() plus the header bytes in hex. The content of the packet is left out."""
+    info = decode(packet)
+    if len(packet) >= 34 and packet[12:14] == b"\x08\x00" and packet[14] >> 4 == 4:
+        packet = packet[14:]
+    start = (packet[0] & 0x0F) * 4
+    size = {6: (packet[start + 12] >> 4) * 4 if len(packet) > start + 12 else 20, 17: 8, 1: 8}.get(packet[9], 0)
+    info["hex"] = packet[:start + size].hex()
+    return info
+
+
+BROKER = "nirbanmqtt.onrender.com"
+PAGE_CHANNEL = ""  # filled in by the website when you download the helper
+PAGE_KEY = ""
+
+
+def local_address():
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("192.0.2.1", 9))  # nothing is sent; this only picks the active adapter
+        return probe.getsockname()[0]
+    finally:
+        probe.close()
+
+
+def open_capture():
+    """Open a raw socket and return a function that reads one IPv4 packet."""
+    if os.name == "nt":
+        address = local_address()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
+        sock.bind((address, 0))
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_HDRINCL, 1)
+        sock.ioctl(socket.SIO_RCVALL, socket.RCVALL_ON)
+        return lambda: sock.recvfrom(65535)[0]
+    if not hasattr(socket, "AF_PACKET"):
+        raise OSError("packet reading works on Windows and Linux only")
+    sock = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.ntohs(0x0800))
+    return lambda: sock.recvfrom(65535)[0]
+
+
+def demo_packets():
+    while True:
+        for _, packet in SAMPLES:
+            time.sleep(0.4)
+            yield packet
+
+
+def live_packets():
+    read = open_capture()
+    while True:
+        yield read()
+
+
+def ping(address):
+    options = ["-n", "1", "-w", "800"] if os.name == "nt" else ["-c", "1", "-W", "1"]
+    result = subprocess.run(["ping", *options, address], capture_output=True, text=True, errors="ignore")
+    return address if result.returncode == 0 and "ttl=" in result.stdout.lower() else None
+
+
+def hardware_addresses():
+    try:
+        table = subprocess.run(["arp", "-a"], capture_output=True, text=True, errors="ignore").stdout
+    except OSError:
+        return {}
+    pairs = re.findall(r"(\d+\.\d+\.\d+\.\d+)\)?\s+(?:at\s+)?((?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2})", table)
+    return {ip: mac.upper().replace("-", ":") for ip, mac in pairs}
+
+
+def host_name(address):
+    try:
+        return socket.gethostbyaddr(address)[0]
+    except OSError:
+        return "Unknown"
+
+
+def scan_network():
+    """Ping the 254 addresses of your local network and describe the ones that answer."""
+    own = local_address()
+    base = own.rsplit(".", 1)[0]
+    with ThreadPoolExecutor(max_workers=64) as pool:
+        found = [a for a in pool.map(ping, (f"{base}.{n}" for n in range(1, 255))) if a]
+    macs = hardware_addresses()
+    for address in sorted(set(found) | {own}, key=lambda a: int(a.rsplit(".", 1)[1])):
+        note = "This computer" if address == own else "Usually the router" if address.endswith(".1") else ""
+        yield {"address": address, "mac": macs.get(address, ""), "name": host_name(address), "note": note}
+
+
+DEMO_DEVICES = [
+    {"address": "192.168.1.1", "mac": "00:00:5E:00:53:01", "name": "router.example", "note": "Usually the router"},
+    {"address": "192.168.1.20", "mac": "00:00:5E:00:53:14", "name": "laptop.example", "note": "This computer"},
+    {"address": "192.168.1.31", "mac": "00:00:5E:00:53:1F", "name": "sensor.example", "note": ""},
+]
+
+
+def seal(message: dict, key: bytes) -> str:
+    iv = os.urandom(16)
+    return (iv + aes.aes_cbc_encrypt(json.dumps(message).encode(), key, iv, len(key))).hex()
+
+
+def mqtt_text(text):
+    data = text.encode()
+    return struct.pack("!H", len(data)) + data
+
+
+class Broker:
+    """The little part of MQTT over a secure WebSocket that is needed to publish messages."""
+
+    def __init__(self):
+        raw = socket.create_connection((BROKER, 443), timeout=90)
+        self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=BROKER)
+        self.lock = threading.Lock()
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.sock.sendall((f"GET / HTTP/1.1\r\nHost: {BROKER}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                           f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n"
+                           "Sec-WebSocket-Protocol: mqtt\r\n\r\n").encode())
+        reply = b""
+        while b"\r\n\r\n" not in reply:
+            part = self.sock.recv(1024)
+            if not part:
+                raise OSError("the broker closed the connection")
+            reply += part
+        if b" 101 " not in reply.split(b"\r\n")[0]:
+            raise OSError("the broker did not accept the connection")
+        self.packet(0x10, mqtt_text("MQTT") + b"\x04\x02\x00\x3c" + mqtt_text("wp-" + os.urandom(6).hex()))
+        if not (reply.split(b"\r\n\r\n", 1)[1] or self.sock.recv(1024)):
+            raise OSError("the broker did not answer")
+        threading.Thread(target=self.keep_alive, daemon=True).start()
+
+    def packet(self, kind, body):
+        """Wrap one MQTT packet in a masked WebSocket frame and send it."""
+        size, length = len(body), bytearray()
+        while True:
+            size, digit = divmod(size, 128)
+            length.append(digit | (128 if size else 0))
+            if not size:
+                break
+        data = bytes([kind]) + bytes(length) + body
+        n, mask = len(data), os.urandom(4)
+        head = bytes([0x82, 0x80 | n]) if n < 126 else bytes([0x82, 0xFE]) + struct.pack("!H", n)
+        with self.lock:
+            self.sock.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def publish(self, topic, message):
+        self.packet(0x30, mqtt_text(topic) + message.encode())
+
+    def keep_alive(self):
+        while True:
+            time.sleep(20)
+            try:
+                self.packet(0xC0, b"")
+                with self.lock:
+                    while self.sock.pending() or select.select([self.sock], [], [], 0)[0]:
+                        if not self.sock.recv(4096):
+                            return
+            except OSError:
+                return
+
+    def close(self):
+        try:
+            self.packet(0xE0, b"")
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def is_admin():
+    if os.name == "nt":
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    return os.geteuid() == 0
+
+
+def run(channel, key, demo=False, scan=True, capture=True):
+    key = bytes.fromhex(key)
+    topic = f"nettools/{channel}"
+    print("Connecting (the first time can take a minute)...")
+    broker = Broker()
+    try:
+        own = {item[4][0] for item in socket.getaddrinfo(BROKER, 443, socket.AF_INET)}
+        if scan:
+            print("Looking for devices on your network...")
+            count = 0
+            for device in (DEMO_DEVICES if demo else scan_network()):
+                broker.publish(topic, seal({"type": "device", "demo": demo, **device}, key))
+                count += 1
+            broker.publish(topic, seal({"type": "scan-done", "count": count}, key))
+            print(f"Sent {count} devices.")
+        if not capture:
+            return
+        print("Sending packet headers. Press Start on the page. Close this window to stop.")
+        window, in_window, sent = time.time(), 0, 0
+        for packet in (demo_packets() if demo else live_packets()):
+            if time.time() - window >= 1:
+                window, in_window = time.time(), 0
+            if in_window >= 8:  # keep the page readable and the broker light
+                continue
+            try:
+                info = describe(packet)
+            except (ValueError, IndexError):
+                continue
+            if info["source"] in own or info["destination"] in own:
+                continue  # do not report our own messages
+            info.update(type="packet", demo=demo, time=time.strftime("%H:%M:%S"))
+            broker.publish(topic, seal(info, key))
+            in_window += 1
+            sent += 1
+            print(f"\rSent {sent} packets.", end="", flush=True)
+    finally:
+        broker.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Send information to your WirePython page")
+    parser.add_argument("--channel", default=PAGE_CHANNEL)
+    parser.add_argument("--key", default=PAGE_KEY, help="AES key in hex, from the website")
+    parser.add_argument("--demo", action="store_true", help="send examples instead of real information")
+    parser.add_argument("--scan", action="store_true", help="only list the devices, then stop")
+    options = parser.parse_args()
+    if not options.channel or not options.key:
+        parser.error("download the helper from the WirePython page, or give --channel and --key")
+    double_clicked = len(sys.argv) == 1
+
+    # Reading packets needs administrator rights. On Windows, ask for them.
+    if double_clicked and os.name == "nt" and not is_admin():
+        arguments = f'-I "{os.path.abspath(__file__)}"'
+        if ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, arguments, None, 1) > 32:
+            return
+        print("Permission was not given, so only the devices will be listed.")
+        options.scan = True
+    try:
+        run(options.channel, options.key, options.demo, capture=not options.scan)
+    except PermissionError:
+        print("\nPackets need administrator rights (Windows) or sudo (Mac, Linux).")
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    except OSError as error:
+        print(f"\nCould not connect or read the network: {error}")
+    if double_clicked:
+        input("\nPress Enter to close.")
+
+
+if __name__ == "__main__":
+    main()
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const toggleMenu = (open) => { document.body.classList.toggle("open", open); $("burger").setAttribute("aria-expanded", document.body.classList.contains("open")); };
+$("burger").onclick = () => toggleMenu();
+$("shade").onclick = () => toggleMenu(false);
+document.addEventListener("keydown", (e) => e.key === "Escape" && toggleMenu(false));
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = bad ? "status error" : "status"; };
+const randomHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+function copyText(text, button) {
+  navigator.clipboard.writeText(text).then(() => { const old = button.textContent; button.textContent = "Copied"; setTimeout(() => (button.textContent = old), 1200); });
+}
+
+// AES-128, 192 and 256 from scratch (FIPS-197), CBC mode with PKCS#7 padding.
+const AES = (() => {
+  const times2 = (a) => ((a << 1) ^ (a & 0x80 ? 0x1b : 0)) & 0xff;
+  const mul = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = times2(a); b >>= 1; } return r; };
+  const S = new Array(256), I = new Array(256);
+  for (let x = 0; x < 256; x++) {
+    let inv = 0;
+    for (let y = 1; x && y < 256; y++) if (mul(x, y) === 1) { inv = y; break; }
+    let s = inv ^ 0x63;
+    for (let i = 1; i < 5; i++) s ^= ((inv << i) | (inv >> (8 - i))) & 0xff;
+    S[x] = s; I[s] = x;
+  }
+  function expand(key) {
+    const n = key.length / 4, rounds = n + 6, w = [];
+    for (let i = 0; i < n; i++) w.push([...key.slice(4 * i, 4 * i + 4)]);
+    for (let i = n, rc = 1; i < 4 * (rounds + 1); i++) {
+      let t = [...w[i - 1]];
+      if (i % n === 0) { t = [t[1], t[2], t[3], t[0]].map((b) => S[b]); t[0] ^= rc; rc = times2(rc); }
+      else if (n > 6 && i % n === 4) t = t.map((b) => S[b]);
+      w.push(t.map((b, j) => b ^ w[i - n][j]));
+    }
+    return { rounds, bytes: w.flat() };
+  }
+  const addKey = (s, k, r) => s.map((b, i) => b ^ k.bytes[16 * r + i]);
+  const shift = (s, dir) => s.map((_, i) => s[(i + dir * 4 * (i % 4) + 16) % 16]);
+  const mix = (s, m) => s.map((_, i) => { const c = i - (i % 4); return [0, 1, 2, 3].reduce((v, j) => v ^ mul(s[c + j], m[(j - (i % 4) + 4) % 4]), 0); });
+  function encryptBlock(b, k) {
+    let s = addKey(b, k, 0);
+    for (let r = 1; r < k.rounds; r++) s = addKey(mix(shift(s.map((x) => S[x]), 1), [2, 3, 1, 1]), k, r);
+    return addKey(shift(s.map((x) => S[x]), 1), k, k.rounds);
+  }
+  function decryptBlock(b, k) {
+    let s = addKey(b, k, k.rounds);
+    for (let r = k.rounds - 1; r > 0; r--) s = mix(addKey(shift(s, -1).map((x) => I[x]), k, r), [14, 11, 13, 9]);
+    return addKey(shift(s, -1).map((x) => I[x]), k, 0);
+  }
+  function encrypt(plain, key, iv) {
+    const k = expand(key), pad = 16 - (plain.length % 16), data = [...plain, ...Array(pad).fill(pad)], out = [];
+    let prev = [...iv];
+    for (let i = 0; i < data.length; i += 16) { prev = encryptBlock(prev.map((x, j) => x ^ data[i + j]), k); out.push(...prev); }
+    return new Uint8Array(out);
+  }
+  function decrypt(cipher, key, iv) {
+    const k = expand(key), out = [];
+    let prev = [...iv];
+    for (let i = 0; i < cipher.length; i += 16) {
+      const part = [...cipher.slice(i, i + 16)];
+      out.push(...decryptBlock(part, k).map((x, j) => x ^ prev[j]));
+      prev = part;
+    }
+    const pad = out[out.length - 1];
+    if (pad < 1 || pad > 16 || !out.slice(-pad).every((x) => x === pad)) throw new Error("bad padding");
+    return new Uint8Array(out.slice(0, -pad));
+  }
+  return { encrypt, decrypt };
+})();
+
+function start_aes() {
+const $ = (id) => document.getElementById("aes-" + id);
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = bad ? "status error" : "status"; };
+
+const newKey = () => ($("key").value = randomHex(+$("size").value));
+$("size").onchange = newKey; newKey();
+function run(mode) {
+  try {
+    const hexBytes = (t) => { t = t.trim(); if (!/^([0-9a-fA-F]{2})*$/.test(t)) throw 0; return new Uint8Array((t.match(/../g) || []).map((h) => parseInt(h, 16))); };
+    const toHex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    let key;
+    try { key = hexBytes($("key").value); } catch { key = []; }
+    if (![16, 24, 32].includes(key.length)) return say("state", "The key must be 32, 48 or 64 hex characters", true);
+    if (mode === "encrypt") {
+      const iv = crypto.getRandomValues(new Uint8Array(16));
+      $("out").textContent = toHex(AES.encrypt(new TextEncoder().encode($("text").value.slice(0, 5000)), key, iv));
+      $("iv").value = toHex(iv);
+      say("state", "Encrypted.");
+    } else {
+      const iv = hexBytes($("iv").value), cipher = hexBytes($("text").value);
+      if (iv.length !== 16 || !cipher.length || cipher.length % 16) throw 0;
+      $("out").textContent = new TextDecoder("utf-8", { fatal: true }).decode(AES.decrypt(cipher, key, iv));
+      say("state", "Decrypted.");
+    }
+  } catch { $("out").textContent = "–"; say("state", "Wrong key, IV or encrypted text", true); }
+}
+$("encrypt").onclick = () => run("encrypt");
+$("decrypt").onclick = () => run("decrypt");
+$("copy").onclick = () => copyText($("out").textContent, $("copy"));
+$("move").onclick = () => ($("text").value = $("out").textContent);
+
+}
+function start_sha() {
+const $ = (id) => document.getElementById("sha-" + id);
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = bad ? "status error" : "status"; };
+
+async function convert() {
+  const digest = await crypto.subtle.digest($("kind").value, new TextEncoder().encode($("text").value));
+  $("out").textContent = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+$("text").oninput = $("kind").onchange = convert;
+$("copy").onclick = () => copyText($("out").textContent, $("copy"));
+convert();
+
+}
+function start_wirepython() {
+const $ = (id) => document.getElementById("wirepython-" + id);
+const say = (id, text, bad) => { $(id).textContent = text; $(id).className = bad ? "status error" : "status"; };
+const SAMPLES = [{"protocol": "TCP", "source": "192.168.1.20", "destination": "198.51.100.10", "length": 40, "ttl": 64, "source_port": 51544, "destination_port": 443, "service": "HTTPS", "flags": "SYN", "hex": "450000280001000040060000c0a80114c633640ac95801bb00000001000000015002faf000000000"}, {"protocol": "UDP", "source": "192.168.1.20", "destination": "192.0.2.53", "length": 35, "ttl": 64, "source_port": 55011, "destination_port": 53, "service": "DNS", "hex": "450000230001000040110000c0a80114c0000235d6e30035000f0000"}, {"protocol": "ICMP", "source": "192.168.1.20", "destination": "203.0.113.7", "length": 36, "ttl": 64, "icmp_type": "Echo request", "hex": "450000240001000040010000c0a80114cb0071070800000000010001"}, {"protocol": "TCP", "source": "192.168.1.20", "destination": "198.51.100.25", "length": 54, "ttl": 64, "source_port": 51602, "destination_port": 80, "service": "HTTP", "flags": "PSH ACK", "hex": "450000360001000040060000c0a80114c6336419c992005000000001000000015018faf000000000"}, {"protocol": "TCP", "source": "192.168.1.31", "destination": "203.0.113.40", "length": 45, "ttl": 64, "source_port": 49870, "destination_port": 1883, "service": "MQTT", "flags": "PSH ACK", "hex": "4500002d0001000040060000c0a8011fcb007128c2ce075b00000001000000015018faf000000000"}];
+
+// Live link: the helper and this page meet on the NirbanMQTT broker; messages are AES encrypted.
+const channel = sessionStorage.channel || (sessionStorage.channel = randomHex(8));
+const secret = sessionStorage.secret || (sessionStorage.secret = randomHex(16));
+const topic = "nettools/" + channel;
+const toBytes = (hex) => new Uint8Array((hex.match(/../g) || []).map((h) => parseInt(h, 16)));
+const toHex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+const aesKey = () => crypto.subtle.importKey("raw", toBytes(secret), "AES-CBC", false, ["encrypt", "decrypt"]);
+let client, capturing = false, packets = [], picked = null, number = 0;
+const devices = new Map();
+
+function cell(tag, text) { const node = document.createElement(tag); node.textContent = text; return node; }
+function tableRow(values) { const row = document.createElement("tr"); row.append(...values.map((v) => cell("td", v ?? ""))); return row; }
+
+const info = (p) => [p.service, p.destination_port && `${p.source_port} → ${p.destination_port}`, p.flags, p.icmp_type, p.demo && "(sample)"].filter(Boolean).join(" · ");
+const matches = (p) => {
+  const wanted = $("filter").value.trim().toLowerCase();
+  return (!wanted || `${p.source} ${p.destination} ${p.service || ""}`.toLowerCase().includes(wanted)) && (!$("protocol").value || p.protocol === $("protocol").value);
+};
+
+function draw() {
+  const shown = packets.filter(matches);
+  $("rows").replaceChildren(...shown.slice(-300).map((p) => {
+    const row = tableRow([p.no, p.time, p.source, p.destination, p.protocol, p.length, info(p)]);
+    row.className = p === picked ? "picked" : ["TCP", "UDP", "ICMP"].includes(p.protocol) ? p.protocol : "";
+    row.onclick = () => { picked = p; draw(); inspect(p); };
+    return row;
+  }));
+  $("count").textContent = `${shown.length} of ${packets.length} packets`;
+}
+
+function layer(title, fields) {
+  const box = document.createElement("details");
+  box.open = true;
+  box.append(cell("summary", title), ...fields.filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => cell("div", `${k}: ${v}`)));
+  return box;
+}
+
+// NetSentinel's "block IP": the website only writes the command, you run it yourself.
+function blockButton(address) {
+  const button = cell("button", `Copy command to block ${address}`);
+  button.className = "alt";
+  button.onclick = () => copyText(`netsh advfirewall firewall add rule name="WirePython_Block_${address}" dir=in action=block remoteip=${address}`, button);
+  return button;
+}
+
+function inspect(p) {
+  const parts = [
+    layer("Frame " + p.no, [["Time", p.time], ["Length", p.length + " bytes"]]),
+    layer("Internet Protocol", [["Source", p.source], ["Destination", p.destination], ["Time to live", p.ttl]]),
+    layer(String(p.protocol), [["Source port", p.source_port], ["Destination port", p.destination_port], ["Service", p.service], ["Flags", p.flags], ["Type", p.icmp_type]]),
+  ];
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(p.destination)) parts.push(blockButton(p.destination));
+  $("details").replaceChildren(...parts);
+  const bytes = String(p.hex || "").match(/../g) || [];
+  const lines = [];
+  for (let i = 0; i < bytes.length; i += 16) lines.push(i.toString(16).padStart(4, "0") + "  " + bytes.slice(i, i + 16).join(" "));
+  $("hex").textContent = lines.join("\n");
+}
+
+function drawDevices() {
+  const list = [...devices.values()].sort((a, b) => String(a.address).localeCompare(String(b.address), undefined, { numeric: true }));
+  $("found").replaceChildren(...list.map((d) => tableRow([d.address, d.mac || "–", d.name, [d.note, d.demo && "(sample)"].filter(Boolean).join(" ")])));
+  if (!$("devices").hidden) $("count").textContent = `${list.length} devices`;
+}
+
+function receive(message) {
+  if (message.type === "device") { devices.set(message.address, message); drawDevices(); }
+  if (message.type === "packet" && capturing) {
+    message.no = ++number;
+    packets.push(message);
+    if (packets.length > 1000) packets.shift();
+    draw();
+  }
+}
+
+async function send(message) {
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const sealed = await crypto.subtle.encrypt({ name: "AES-CBC", iv }, await aesKey(), new TextEncoder().encode(JSON.stringify(message)));
+  client.publish(topic, toHex(iv) + toHex(new Uint8Array(sealed)));
+}
+
+function setCapturing(on) {
+  capturing = on;
+  $("start").disabled = on;
+  $("stop").disabled = !on;
+  say("link", on ? "● Capturing" : "Stopped");
+}
+
+async function sample() {
+  $("demo").disabled = true;
+  setCapturing(true);
+  const list = SAMPLES;
+  for (const packet of [...list, ...list]) {
+    await send({ ...packet, type: "packet", demo: true, time: new Date().toLocaleTimeString("en-GB") });
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  for (const [address, mac, name, note] of [["192.168.1.1", "00:00:5E:00:53:01", "router.example", "Usually the router"], ["192.168.1.20", "00:00:5E:00:53:14", "laptop.example", "This computer"], ["192.168.1.31", "00:00:5E:00:53:1F", "sensor.example", ""]]) {
+    await send({ type: "device", demo: true, address, mac, name, note });
+  }
+  $("demo").disabled = false;
+}
+
+$("help").onclick = () => $("box").showModal();
+$("close").onclick = () => $("box").close();
+$("get").onclick = async () => {
+  const source = document.getElementById("helper-source").textContent.replace(/^\n/, "");
+  const mine = source.replace('PAGE_CHANNEL = ""', `PAGE_CHANNEL = "${channel}"`).replace('PAGE_KEY = ""', `PAGE_KEY = "${secret}"`);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([mine], { type: "text/x-python" }));
+  link.download = "wirepython-helper.py";
+  link.click();
+  URL.revokeObjectURL(link.href);
+  setCapturing(true);
+};
+$("start").onclick = () => setCapturing(true);
+$("stop").onclick = () => setCapturing(false);
+$("demo").onclick = sample;
+$("clear").onclick = () => { packets = []; picked = null; number = 0; devices.clear(); $("details").replaceChildren(); $("hex").textContent = ""; draw(); drawDevices(); };
+$("filter").oninput = $("protocol").onchange = draw;
+document.querySelectorAll(".tab").forEach((tab) => (tab.onclick = () => {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t === tab));
+  $("packets").hidden = tab.dataset.view !== "packets";
+  $("devices").hidden = tab.dataset.view !== "devices";
+  $("filter").hidden = $("protocol").hidden = tab.dataset.view !== "packets";
+  tab.dataset.view === "packets" ? draw() : drawDevices();
+}));
+$("export").onclick = () => {
+  const columns = ["no", "time", "source", "destination", "protocol", "length", "source_port", "destination_port", "service", "flags"];
+  // a leading = + - or @ would be read as a formula by spreadsheet programs
+  const quote = (v) => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const csv = [columns, ...packets.map((p) => columns.map((c) => p[c]))].map((line) => line.map(quote).join(",")).join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  link.download = "packets.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+
+if (!window.mqtt) say("link", "The live library did not load. Reload the page.", true);
+else {
+  say("link", "Connecting… (first time can take a minute)");
+  client = mqtt.connect("wss://nirbanmqtt.onrender.com", { connectTimeout: 90000, reconnectPeriod: 4000 });
+  client.on("connect", () => client.subscribe(topic, () => { $("demo").disabled = false; say("link", capturing ? "● Capturing" : "Ready"); }));
+  client.on("close", () => say("link", "Reconnecting…"));
+  client.on("message", async (_, payload) => {
+    try {
+      const data = toBytes(payload.toString());
+      const plain = await crypto.subtle.decrypt({ name: "AES-CBC", iv: data.slice(0, 16) }, await aesKey(), data.slice(16));
+      receive(JSON.parse(new TextDecoder().decode(plain)));
+    } catch { /* not sealed with our key: ignore */ }
+  });
+}
+
+}
+
+const started = new Set();
+function show() {
+  const name = ["aes", "sha", "wirepython"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  document.querySelectorAll(".page").forEach((page) => (page.hidden = page.id !== "view-" + name));
+  document.querySelectorAll("aside a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === (name === "home" ? "#" : "#" + name)));
+  document.querySelector("main").classList.toggle("wide", name === "wirepython");
+  document.title = name === "home" ? "Network Tools" : document.querySelector(`aside a[href="#${name}"]`).textContent.trim().replace(/^\S+\s/, "") + " · Network Tools";
+  if (name !== "home" && !started.has(name)) { started.add(name); ({ aes: start_aes, sha: start_sha, wirepython: start_wirepython })[name](); }
+  toggleMenu(false);
+}
+addEventListener("hashchange", show);
+show();
+</script>
+</body>
+</html>
