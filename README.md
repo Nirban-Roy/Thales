@@ -1,51 +1,28 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:000428,100:004e92&height=180&section=header&text=AES%20From%20Scratch&fontColor=ffffff&fontSize=42&fontAlignY=35&desc=Encryption%20built%20step%20by%20step%20in%20Python&descAlignY=58" alt="AES From Scratch" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:000428,100:004e92&height=180&section=header&text=Network%20Tools&fontColor=ffffff&fontSize=42&fontAlignY=35&desc=AES%2C%20SHA%20and%20WirePython&descAlignY=58" alt="Network Tools" />
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) ![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=mqtt&logoColor=white)
+
+**[🚀 Live demo](https://nirban-roy.github.io/Thales/)**
 
 </div>
 
-An implementation of the Advanced Encryption Standard without a cryptography library.
-
-> For learning. Use a vetted library for real security.
+Security and networking tools in one web page.
 
 ## ✨ Features
 
-| | |
+| Tool | What it does |
 |---|---|
-| 🔑 **Key expansion** | Builds the round keys |
-| 🔀 **AES rounds** | SubBytes, ShiftRows, MixColumns, AddRoundKey |
-| ⛓️ **CBC mode** | With padding and an initialisation vector |
-| ↩️ **Decryption** | Checks the message comes back |
-
-## 🔄 How it works
-
-```mermaid
-flowchart LR
-    A(["Message + key"]):::input --> B["Padding"]:::process
-    B --> C["CBC + AES rounds"]:::process
-    C --> D[/"Ciphertext"/]:::output
-    D -. decrypt .-> A
-    classDef input fill:#1D4ED8,stroke:#0B2A6F,color:#FFFFFF,stroke-width:2px,font-weight:bold
-    classDef process fill:#6D28D9,stroke:#3B0F7A,color:#FFFFFF,stroke-width:2px,font-weight:bold
-    classDef data fill:#047857,stroke:#023D2C,color:#FFFFFF,stroke-width:2px,font-weight:bold
-    classDef output fill:#B45309,stroke:#5C2A04,color:#FFFFFF,stroke-width:2px,font-weight:bold
-```
+| 🔐 **AES Encryption** | AES-128, 192 and 256 written from scratch |
+| #️⃣ **SHA Converter** | SHA-1, 256, 384 and 512 fingerprints |
+| 🦈 **WirePython** | Packet list, details, header bytes and devices on your network |
 
 ## ▶️ Run it
 
-```bash
-python Advanced-Encryption-Standard/AES.py
-```
+Open the live demo, or open `index.html` in a web browser.
 
-## 🗂️ Directory structure
-
-```text
-Thales/
-└── Advanced-Encryption-Standard/
-    └── AES.py
-```
+To watch your own computer, press **Connect my computer** in WirePython (needs Python). Use it only on networks you are allowed to monitor.
 
 <div align="center">
 
