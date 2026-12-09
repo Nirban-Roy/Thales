@@ -137,6 +137,15 @@ main.wide{max-width:none;padding:10px;display:flex}
   <button class="alt" id="wirepython-help">Connect my computer</button>
   <span class="status" id="wirepython-link">Starting…</span>
 </div>
+<details class="bar" id="wirepython-steps" open>
+  <summary>How to capture your own computer (Windows)</summary>
+  <ol style="margin:8px 0 0;padding-left:22px">
+    <li>Press <b>Connect my computer</b>, then <b>Download the helper</b>.</li>
+    <li>Double-click the downloaded <b>wirepython-helper.py</b>.</li>
+    <li>Windows asks for permission: click <b>Yes</b>.</li>
+    <li>Come back to this same tab and press <b>Start</b>. It shows <b>Capturing</b> only when messages from your computer arrive through NirbanMQTT.</li>
+  </ol>
+</details>
 <div class="bar row">
   <button class="tab on" data-view="packets">Packets</button>
   <button class="tab" data-view="devices">Devices</button>
@@ -167,8 +176,9 @@ main.wide{max-width:none;padding:10px;display:flex}
   <h1>Connect my computer</h1>
   <ol>
     <li><button id="wirepython-get">⬇ Download the helper</button></li>
-    <li>Double-click the downloaded file. If Windows asks for permission, click <b>Yes</b>.</li>
-    <li>Come back here. Devices and packets appear by themselves.</li>
+    <li>Double-click the downloaded <b>wirepython-helper.py</b>.</li>
+    <li>Windows asks for permission: click <b>Yes</b>.</li>
+    <li>Come back to this same tab and press <b>Start</b>.</li>
   </ol>
   <p class="status">Needs a computer with <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a>; nothing else to install. On Linux run: <code>sudo python3 wirepython-helper.py</code></p>
   <p class="status">Only headers are sent, never content, encrypted for this tab. Use it only on networks you are allowed to monitor.</p>
@@ -179,8 +189,12 @@ main.wide{max-width:none;padding:10px;display:flex}
 <script type="text/plain" id="helper-source">
 """WirePython helper: sends information from THIS computer to your open WirePython page.
 
-Easiest way: on the WirePython page press "Connect my computer", download the file and
-double-click it. It needs Python 3 and nothing else.
+HOW TO USE (needs Python 3 and nothing else)
+  1. On the WirePython page press "Connect my computer", then "Download the helper".
+  2. Double-click the downloaded wirepython-helper.py.
+  3. Windows asks for permission: click YES.
+  4. Go back to the same browser tab and press Start.
+  Close the black window to stop.
 
 It first lists the devices on your local network, then sends packet headers (addresses, ports,
 protocol, size) until you close its window. Content is never sent. Every message is encrypted
@@ -495,6 +509,8 @@ def main():
     # Reading packets needs administrator rights. On Windows, ask for them.
     if double_clicked and os.name == "nt" and not is_admin():
         arguments = f'-I "{os.path.abspath(__file__)}"'
+        print("Windows will now ask for permission. Click YES to let this program read packet headers.")
+        time.sleep(4)
         if ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, arguments, None, 1) > 32:
             return
         print("Permission was not given, so only the devices will be listed.")
@@ -699,7 +715,21 @@ function drawDevices() {
   if (!$("devices").hidden) $("count").textContent = `${list.length} devices`;
 }
 
+let arrived = 0, quiet;
+function showState() {
+  say("link", !capturing ? "Stopped" : arrived ? (arrived === 2 ? "● Showing sample traffic (example data)" : "● Capturing") : "Waiting for your computer… follow the steps below");
+}
+
 function receive(message) {
+  if (message.type === "packet" && capturing) {
+    arrived = message.demo ? 2 : 1;
+    if (!message.demo) $("steps").open = false;
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { arrived = 0; if (capturing) showState(); }, 15000);
+    showState();
+  } else if (!capturing && !message.demo) {
+    say("link", "Your computer is connected. Press Start.");
+  }
   if (message.type === "device") { devices.set(message.address, message); drawDevices(); }
   if (message.type === "packet" && capturing) {
     message.no = ++number;
@@ -719,7 +749,9 @@ function setCapturing(on) {
   capturing = on;
   $("start").disabled = on;
   $("stop").disabled = !on;
-  say("link", on ? "● Capturing" : "Stopped");
+  arrived = 0;
+  clearTimeout(quiet);
+  showState();
 }
 
 async function sample() {
@@ -776,7 +808,7 @@ if (!window.mqtt) say("link", "The live library did not load. Reload the page.",
 else {
   say("link", "Connecting… (first time can take a minute)");
   client = mqtt.connect("wss://nirbanmqtt.onrender.com", { connectTimeout: 90000, reconnectPeriod: 4000 });
-  client.on("connect", () => client.subscribe(topic, () => { $("demo").disabled = false; say("link", capturing ? "● Capturing" : "Ready"); }));
+  client.on("connect", () => client.subscribe(topic, () => { $("demo").disabled = false; capturing ? showState() : say("link", "Ready"); }));
   client.on("close", () => say("link", "Reconnecting…"));
   client.on("message", async (_, payload) => {
     try {

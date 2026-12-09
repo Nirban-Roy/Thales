@@ -18,7 +18,17 @@ Security and networking tools: a website, and the Python programs behind the ide
 | #️⃣ **SHA Converter** | SHA-1, 256, 384 and 512 fingerprints |
 | 🦈 **WirePython** | Packet list, details, header bytes and devices on your network |
 
-To watch your own computer, press **Connect my computer** in WirePython, then double-click the downloaded file.
+## 🦈 Capture your own computer
+
+Needs Windows and [Python 3](https://www.python.org/downloads/).
+
+1. Open the live demo, choose **WirePython** and press **Connect my computer**, then **Download the helper**.
+2. Double-click the downloaded `wirepython-helper.py`.
+3. Windows asks for permission: click **Yes**.
+4. Go back to the same browser tab and press **Start**.
+5. Close the helper window when you finish.
+
+The website cannot read your network by itself. The helper reads packet headers only, encrypts them and sends them to your tab through the NirbanMQTT broker. The page shows **Capturing** only when those messages arrive.
 
 ## ▶️ Run the Python programs
 
